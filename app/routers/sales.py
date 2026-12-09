@@ -1,3 +1,5 @@
+from decimal import Decimal, ROUND_HALF_UP
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
 
@@ -6,13 +8,20 @@ from app.models.sale import Sale, SaleItem
 from app.models.product import Product
 from app.models.inventory import Inventory
 from app.models.stock_movement import StockMovement
-
 from app.schemas.sale_schema import SaleCreate, SaleResponse
+
 
 router = APIRouter(
     prefix="/sales",
     tags=["Sales"]
 )
+
+
+def money(value):
+    return Decimal(str(value)).quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP
+    )
 
 
 # Create Sale
@@ -29,58 +38,88 @@ def create_sale(
         )
 
     try:
-        total_amount = 0
+        # Combine duplicate products in the cart
+        cart = {}
+
+        for item in sale_data.items:
+
+            quantity = Decimal(str(item.quantity))
+
+            if quantity <= 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Quantity must be greater than zero"
+                )
+
+            cart[item.product_id] = (
+                cart.get(item.product_id, Decimal("0")) + quantity
+            )
+
+        total_amount = Decimal("0.00")
         sale_items = []
         inventory_updates = []
 
-        # Validate products and available stock
-        for item in sale_data.items:
+        # Lock and validate inventory
+        for product_id, quantity in cart.items():
 
             product = db.query(Product).filter(
-                Product.id == item.product_id
+                Product.id == product_id
             ).first()
 
             if not product:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Product {item.product_id} not found"
+                    detail=f"Product {product_id} not found"
                 )
 
-            inventory = db.query(Inventory).filter(
-                Inventory.product_id == item.product_id
-            ).with_for_update().first()
+            inventory = (
+                db.query(Inventory)
+                .filter(Inventory.product_id == product_id)
+                .with_for_update()
+                .first()
+            )
 
             if not inventory:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"Inventory not initialized for product {item.product_id}"
+                    detail=f"Inventory not initialized for {product.name}"
                 )
 
-            if inventory.quantity < item.quantity:
+            available = Decimal(str(inventory.quantity))
+
+            if available < quantity:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"Insufficient stock for {product.name}. Available: {inventory.quantity}"
+                    detail=(
+                        f"Insufficient stock for {product.name}. "
+                        f"Available: {available}"
+                    )
                 )
 
-            subtotal = item.quantity * product.price
+            unit_price = money(product.price)
+            subtotal = money(quantity * unit_price)
+
             total_amount += subtotal
 
             sale_items.append(
                 SaleItem(
-                    product_id=item.product_id,
-                    quantity=item.quantity,
-                    unit_price=product.price,
+                    product_id=product_id,
+                    quantity=quantity,
+                    unit_price=unit_price,
                     subtotal=subtotal
                 )
             )
 
             inventory_updates.append(
-                (inventory, item)
+                (inventory, product_id, quantity, product.name)
             )
 
-        # Create sale record
+        total_amount = money(total_amount)
+
+        # Create sale
         sale = Sale(
             total_amount=total_amount,
+            payment_method=sale_data.payment_method,
             status="COMPLETED",
             items=sale_items
         )
@@ -88,22 +127,21 @@ def create_sale(
         db.add(sale)
         db.flush()
 
-        # Deduct inventory and record stock movements
-        for inventory, item in inventory_updates:
+        # Deduct stock and record movements
+        for inventory, product_id, quantity, product_name in inventory_updates:
 
-            inventory.quantity -= item.quantity
+            inventory.quantity -= quantity
 
             movement = StockMovement(
-                product_id=item.product_id,
+                product_id=product_id,
                 movement_type="OUT",
-                quantity=item.quantity,
+                quantity=quantity,
                 note=f"Sale #{sale.id}"
             )
 
             db.add(movement)
 
         db.commit()
-
         db.refresh(sale)
 
         return sale
@@ -114,9 +152,11 @@ def create_sale(
 
     except Exception:
         db.rollback()
+
+        # Log the actual exception in your application logger.
         raise HTTPException(
             status_code=500,
-            detail="Sale creation failed"
+            detail="Sale creation failed. Check application logs."
         )
 
 

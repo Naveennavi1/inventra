@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pydantic import BaseModel
 
 
@@ -13,6 +14,12 @@ class DailySalesResponse(BaseModel):
     revenue: float
 
 
+class PaymentMethodCollection(BaseModel):
+    payment_method: str
+    total_sales: int
+    collection: float
+
+
 class MonthlySalesResponse(BaseModel):
     year: int
     month: int
@@ -23,5 +30,5 @@ class MonthlySalesResponse(BaseModel):
 class BestSellingProductResponse(BaseModel):
     product_id: int
     product_name: str
-    units_sold: int
+    units_sold: Decimal
     total_revenue: float

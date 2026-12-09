@@ -1,0 +1,62 @@
+.management-page {
+  padding: 28px;
+  color: #252238;
+}
+
+.management-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.management-heading h1 { font-size: 27px; }
+.management-heading p { margin-top: 6px; color: #888397; font-size: 14px; }
+.management-actions { display: flex; gap: 8px; }
+.management-page button { padding: 10px 14px; border: 1px solid #e8e5ee; border-radius: 8px; background: white; color: #51436b; }
+.management-page button.primary { border-color: #56318a; background: #56318a; color: white; }
+.management-page button:disabled { opacity: .6; }
+.management-notice { margin: 0 0 16px; padding: 12px 15px; border-radius: 8px; background: #e8f8ee; color: #168447; }
+.management-notice.error { background: #fff0f0; color: #bd4242; }
+.management-form { margin-bottom: 20px; padding: 20px; border: 1px solid #eeebf2; border-radius: 12px; background: white; }
+.management-form h2 { margin-bottom: 16px; font-size: 16px; }
+.management-form p + p { margin-top: 10px; }
+.management-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-bottom: 16px; }
+.management-form label { display: flex; flex-direction: column; gap: 7px; color: #6f687b; font-size: 12px; }
+.management-form input, .management-form select { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid #e8e5ee; border-radius: 7px; background: white; color: #29243a; }
+.management-stock-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 12px; }
+.management-stock-form button { min-height: 40px; }
+.purchase-item-row { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(2, minmax(110px, 1fr)) auto; align-items: end; gap: 12px; margin: 12px 0; }
+.management-table-wrap { overflow-x: auto; margin-bottom: 22px; border: 1px solid #eeebf2; border-radius: 12px; background: white; }
+.management-table { width: 100%; border-collapse: collapse; text-align: left; }
+.management-table th, .management-table td { padding: 13px 15px; border-bottom: 1px solid #f0edf3; font-size: 13px; white-space: nowrap; }
+.management-table th { color: #81798e; background: #faf9fc; font-weight: 600; }
+.management-table td { color: #413b4d; }
+.management-table tbody tr:last-child td { border-bottom: 0; }
+.management-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+.management-metrics article { padding: 18px; border: 1px solid #eeebf2; border-radius: 11px; background: white; }
+.management-metrics span { display: block; color: #888397; font-size: 13px; }
+.management-metrics strong { display: block; margin-top: 9px; color: #56318a; font-size: 22px; }
+.management-page > h2 { margin: 24px 0 12px; font-size: 17px; }
+.daily-collection-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 22px 0 12px; }
+.daily-collection-heading h2 { font-size: 18px; }
+.daily-collection-heading p { margin-top: 5px; color: #888397; font-size: 13px; }
+.daily-collection-heading label { display: flex; flex-direction: column; gap: 6px; color: #81798e; font-size: 12px; }
+.daily-collection-heading input { min-height: 38px; padding: 8px 10px; border: 1px solid #e8e5ee; border-radius: 7px; color: #29243a; }
+.collection-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 14px 0; }
+.management-table .management-total-row td { border-top: 2px solid #e9e3ef; color: #56318a; font-weight: 700; }
+
+@media (max-width: 900px) {
+  .management-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .management-stock-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .purchase-item-row { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 600px) {
+  .management-page { padding: 16px; }
+  .management-heading { align-items: flex-start; flex-direction: column; }
+  .management-form-grid, .management-stock-form, .management-metrics { grid-template-columns: 1fr; }
+  .collection-metrics { grid-template-columns: 1fr; }
+  .daily-collection-heading { align-items: flex-start; flex-direction: column; }
+}
