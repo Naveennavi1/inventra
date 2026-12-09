@@ -1,8 +1,49 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
+from datetime import date
 
 from app.models.sale import Sale, SaleItem
 from app.models.product import Product
+
+
+PAYMENT_METHODS = ("Google Pay", "PhonePe", "Credit Card", "Cash")
+
+
+def get_daily_collections_by_payment_method(db: Session, report_date: date):
+    results = db.query(
+        Sale.payment_method.label("payment_method"),
+        func.count(Sale.id).label("total_sales"),
+        func.coalesce(func.sum(Sale.total_amount), 0).label("collection")
+    ).filter(
+        Sale.status == "COMPLETED",
+        func.date(Sale.sale_date) == report_date.isoformat()
+    ).group_by(
+        Sale.payment_method
+    ).all()
+
+    totals = {
+        (row.payment_method or "Unspecified"): {
+            "total_sales": row.total_sales,
+            "collection": round(float(row.collection or 0), 2)
+        }
+        for row in results
+    }
+
+    rows = [
+        {
+            "payment_method": method,
+            "total_sales": totals.get(method, {}).get("total_sales", 0),
+            "collection": totals.get(method, {}).get("collection", 0.0)
+        }
+        for method in PAYMENT_METHODS
+    ]
+    if "Unspecified" in totals:
+        rows.append({
+            "payment_method": "Unspecified",
+            "total_sales": totals["Unspecified"]["total_sales"],
+            "collection": totals["Unspecified"]["collection"]
+        })
+    return rows
 
 
 # 1. Overall Sales Summary
